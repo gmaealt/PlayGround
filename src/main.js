@@ -51,7 +51,7 @@ async function init() {
   const lowPower = params.has('fast') || /swiftshader|llvmpipe|software/i.test(gpuName);
   window.__lowPower = lowPower;
   const prParam = Number(params.get('pr'));
-  const pixelRatio = prParam > 0 ? prParam : lowPower ? 0.85 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+  const pixelRatio = prParam > 0 ? prParam : lowPower ? 0.75 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -100,7 +100,13 @@ async function init() {
   input = new Input(renderer.domElement);
   audio = new AudioSystem();
 
-  progress(86, 'Tuning radio frequencies…');
+  progress(90, 'Warming up shaders…');
+  await nextFrame();
+  try {
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+    else renderer.compile(scene, camera);
+  } catch { /* shader precompile is best-effort */ }
+  progress(96, 'Tuning radio frequencies…');
   await nextFrame();
   postfx = new PostFX(renderer, scene, camera, { lowPower, noPost: flags.has('nopost'), noBloom: flags.has('nobloom') });
   window.__game = {

@@ -279,6 +279,16 @@ canvas.webgl { display: block; width: 100%; height: 100%; }
 
 /* ---------- mobile HUD layout ---------- */
 @media (pointer: coarse) {
+  #top-center { left: 0; right: 0; transform: none; width: auto; pointer-events: none; }
+  #district { font-size: 10px; letter-spacing: 0.34em; text-indent: 0.34em; }
+  #stars { height: 18px; margin-bottom: 4px; }
+  #stars svg { width: 16px; height: 16px; }
+  #cash { font-size: 22px; }
+  #clock { font-size: 10px; }
+  #objective {
+    position: fixed; top: calc(86px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right));
+    width: min(48vw, 210px); margin: 0; text-align: right; font-size: 11px; line-height: 1.4; letter-spacing: 0.1em;
+  }
   #radar-wrap {
     top: calc(64px + env(safe-area-inset-top)); bottom: auto;
     left: calc(14px + env(safe-area-inset-left));
@@ -297,6 +307,7 @@ canvas.webgl { display: block; width: 100%; height: 100%; }
   #radar-wrap { width: 98px; top: calc(54px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
   #radio { display: none; }
   #status { top: calc(74px + env(safe-area-inset-top)); bottom: auto; right: calc(12px + env(safe-area-inset-right)); }
+  #objective { position: fixed; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); right: auto; left: 50%; transform: translateX(-50%); width: 60vw; text-align: center; }
   #stick { left: calc(18px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 116px; height: 116px; }
   #touch-right { right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
   #prompt { bottom: 14%; }
