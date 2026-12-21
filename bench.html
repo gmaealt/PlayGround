@@ -1,0 +1,78 @@
+<!doctype html>
+<html><body style="margin:0;background:#000">
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+const R = { out: [] };
+window.__bench = R;
+function raf2() { return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+async function time(label, fn, frames = 1) {
+  const t0 = performance.now();
+  for (let i = 0; i < frames; i++) fn();
+  await raf2();
+  const dt = performance.now() - t0;
+  R.out.push([label, Math.round(dt)]);
+  return dt;
+}
+try {
+  const w = 1280, h = 800;
+  const r = new THREE.WebGLRenderer({ antialias: false });
+  r.setSize(w, h);
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(r.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(60, w / h, 0.1, 2000); cam.position.set(0, 2, 9); cam.lookAt(0, 1, 0);
+  const dir = new THREE.DirectionalLight(0xffffff, 2.5); dir.position.set(5, 10, 4); dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024); dir.shadow.camera.left = -15; dir.shadow.camera.right = 15; dir.shadow.camera.top = 15; dir.shadow.camera.bottom = -15;
+  scene.add(dir); scene.add(new THREE.HemisphereLight(0x88aaff, 0x331111, 0.6));
+
+  // pmrem from simple scene
+  const envScene = new THREE.Scene(); envScene.background = new THREE.Color(0x335577);
+  const pm = new THREE.PMREMGenerator(r);
+  await time('pmrem fromScene(color)', () => { const rt = pm.fromScene(envScene); window.__rt = rt; });
+  scene.environment = window.__rt.texture;
+
+  const t = (c) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(${Math.random()*255|0},${Math.random()*255|0},${Math.random()*255|0},0.5)`; x.fillRect(Math.random()*256, Math.random()*256, 40, 40); } const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+  const map = t('#c96'), map2 = t('#369');
+
+  const cases = [
+    ['Basic map', () => new THREE.MeshBasicMaterial({ map: map2 })],
+    ['Lambert map', () => new THREE.MeshLambertMaterial({ map })],
+    ['Phong map env', () => new THREE.MeshPhongMaterial({ map, envMap: window.__rt.texture, reflectivity: 0.4, shininess: 80 })],
+    ['Standard map', () => new THREE.MeshStandardMaterial({ map })],
+    ['Standard map+emissive', () => new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff })],
+    ['Standard env', () => new THREE.MeshStandardMaterial({ color: 0xff5500, metalness: 0.6, roughness: 0.25 })],
+    ['Physical clearcoat', () => new THREE.MeshPhysicalMaterial({ color: 0xff5500, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 })],
+  ];
+  const geo = new THREE.SphereGeometry(1.1, 48, 32);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x333333 })); plane.rotation.x = -Math.PI / 2; plane.receiveShadow = true; scene.add(plane);
+
+  for (const [label, mk] of cases) {
+    const m = new THREE.Mesh(geo, mk());
+    m.position.set(-3 + cases.indexOf(cases.find(c => c[0] === label)) * 1.0, 1.4, 0);
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+    await time('first+' + label, () => r.render(scene, cam));
+    await time('next3 ' + label, () => r.render(scene, cam), 3);
+  }
+
+  // instanced standard
+  const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x44aaff }), 30);
+  const mat4 = new THREE.Matrix4();
+  for (let i = 0; i < 30; i++) { mat4.makeTranslation((i % 6) * 2 - 5, 1, -Math.floor(i / 6) * 2); inst.setMatrixAt(i, mat4); }
+  inst.castShadow = true; scene.add(inst);
+  await time('first instanced standard', () => r.render(scene, cam));
+  await time('next3 instanced', () => r.render(scene, cam), 3);
+
+  // shadow map cost
+  await time('next3 standard shadow on', () => r.render(scene, cam), 3);
+  r.shadowMap.autoUpdate = false;
+  await time('next3 shadow off', () => r.render(scene, cam), 3);
+  r.shadowMap.enabled = false;
+  await time('next3 shadow disabled', () => r.render(scene, cam), 3);
+  R.programs = r.info.programs?.length;
+  R.done = true;
+} catch (e) { R.error = e.message + '\n' + e.stack; R.done = true; }
+</script>
+</body></html>

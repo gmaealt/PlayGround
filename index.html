@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0410" />
+<title>VICE VI — Leonida</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0410'/%3E%3Ctext x='32' y='44' font-family='Arial Black,Arial' font-weight='900' font-size='30' text-anchor='middle' fill='%23ff2f87'%3EVI%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<div id="app">
+  <div id="boot">
+    <div class="boot-mark">VICE<span>VI</span></div>
+    <div class="boot-sub">LEONIDA</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+    <div id="boot-msg">Loading the city…</div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <button id="pause-btn" aria-label="Pause">❚❚</button>
+    <div id="top-right">
+      <div id="stars" aria-label="wanted level"></div>
+      <div id="cash">$0</div>
+      <div id="clock">21:00</div>
+    </div>
+
+    <div id="top-center">
+      <div id="district">VICE BEACH</div>
+      <div id="objective"></div>
+    </div>
+
+    <div id="radar-wrap">
+      <canvas id="radar" width="440" height="440"></canvas>
+      <div id="radio">
+        <div id="radio-station">WAVE 103.7</div>
+        <div id="radio-track">Neon Coast — Night Drive</div>
+      </div>
+    </div>
+
+    <div id="status">
+      <div class="bar"><label>HEALTH</label><div class="track"><i id="health-fill"></i></div></div>
+      <div class="bar"><label>ARMOR</label><div class="track"><i id="armor-fill"></i></div></div>
+      <div id="weapon">
+        <svg viewBox="0 0 64 32" width="46" height="24" aria-hidden="true">
+          <path d="M4 10h34l4-4h10v6h6v6H38l-4 4H22l-2 10H10l2-10H6z" fill="currentColor"/>
+        </svg>
+        <span id="ammo">12</span>
+      </div>
+      <div id="speedo"><b id="speed">0</b><small>MPH</small></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="prompt"></div>
+    <div id="crosshair" class="hidden"><i></i><i></i><i></i><i></i></div>
+    <div id="damage"></div>
+    <div id="rainfx"></div>
+  </div>
+
+  <div id="menu" class="screen">
+    <div class="menu-glow"></div>
+    <div class="menu-palms"></div>
+    <div class="menu-inner">
+      <div class="logo">
+        <div class="logo-vice">VICE</div>
+        <div class="logo-row"><span class="logo-vi">VI</span><span class="logo-leonida">LEONIDA</span></div>
+      </div>
+      <p class="tagline">The sun never sets on the pursuit of more.</p>
+      <button id="start-btn" class="cta">PLAY NOW</button>
+      <div class="hint">Headphones recommended · Desktop &amp; touch</div>
+      <div class="controls-grid">
+        <div><b>W A S D</b><span>Drive / move</span></div>
+        <div><b>SHIFT</b><span>Sprint / boost</span></div>
+        <div><b>MOUSE</b><span>Look</span></div>
+        <div><b>F</b><span>Enter / exit vehicle</span></div>
+        <div><b>LMB</b><span>Fire</span></div>
+        <div><b>R</b><span>Radio station</span></div>
+        <div><b>T / G</b><span>Time / weather</span></div>
+        <div><b>ESC</b><span>Pause</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <div class="pause-inner">
+      <h2>PAUSED</h2>
+      <div class="pause-stats">
+        <div><span>DISTRICT</span><b id="p-district">VICE BEACH</b></div>
+        <div><span>BANK</span><b id="p-cash">$0</b></div>
+        <div><span>WANTED</span><b id="p-wanted">CLEAN</b></div>
+      </div>
+      <button id="resume-btn" class="cta small">RESUME</button>
+      <div class="pause-note">Esc to resume · R to switch radio · F to enter vehicles</div>
+    </div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="touch-right">
+      <button data-key="brake" class="tbtn">BRAKE</button>
+      <button data-key="gas" class="tbtn gas">GAS</button>
+      <button data-key="fire" class="tbtn fire">FIRE</button>
+      <button data-key="enter" class="tbtn small">ENTER</button>
+      <button data-key="radio" class="tbtn small">RADIO</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
