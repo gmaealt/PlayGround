@@ -396,6 +396,90 @@ function shoot() {
   }
 }
 
+/* Drive-by: LMB / FIRE while in a vehicle. Auto-aims at the nearest cop
+   (when wanted) or pedestrian inside the camera cone, otherwise fires ahead. */
+function shootFromCar() {
+  state.ammo--;
+  hud.setAmmo(state.ammo);
+  state.shootCd = 0.14;
+  state.lastShot = 0.3;
+  audio.gunshot();
+  fx.shake = Math.max(fx.shake, 0.1);
+
+  const origin = new THREE.Vector3(car.pos.x, 1.25, car.pos.z);
+  const aim = new THREE.Vector3(Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
+  let best = null, bestScore = 1e9;
+  const consider = (x, y, z, type, obj) => {
+    const dx = x - origin.x, dz = z - origin.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1.5 || d > 62) return;
+    const dot = (dx * aim.x + dz * aim.z) / d;
+    if (dot < 0.42) return;
+    const score = d - dot * 22;
+    if (score < bestScore) { bestScore = score; best = { x, y, z, type, obj }; }
+  };
+  if (state.wanted > 0.2) {
+    for (const cop of police.cops) if (!cop.leave) consider(cop.car.pos.x, 0.85, cop.car.pos.z, 'police', cop);
+  } else {
+    for (const p of peds.peds) if (p.state !== 'down') consider(p.x, 1.06, p.z, 'ped', p);
+  }
+
+  let dir;
+  if (best) {
+    dir = new THREE.Vector3(best.x - origin.x, best.y - origin.y, best.z - origin.z).normalize();
+  } else {
+    dir = new THREE.Vector3(aim.x, -0.012, aim.z).normalize();
+  }
+  const maxT = best ? 64 : 58;
+  const hit = raycastWorld(origin, dir, maxT);
+  const end = origin.clone().addScaledVector(dir, hit.t);
+
+  const fwd = new THREE.Vector3(Math.sin(car.heading), 0, Math.cos(car.heading));
+  const right = new THREE.Vector3(Math.cos(car.heading), 0, -Math.sin(car.heading));
+  const side = dir.dot(right) >= 0 ? 1 : -1;
+  const muzzle = new THREE.Vector3(car.pos.x, 1.2, car.pos.z).addScaledVector(fwd, 0.72).addScaledVector(right, side * 0.82);
+  fx.tracer(muzzle, end);
+  fx.muzzle(muzzle);
+
+  const back = { x: -dir.x, y: 0.45, z: -dir.z };
+  if (hit.type === 'ped') {
+    if (peds.hit(hit.ped)) {
+      addWanted(1.5);
+      fx.dust(end, 6, [0.55, 0.08, 0.08], 0.8, 0.7, 2.4);
+      fx.sparks(end, back, 4, 0.5);
+    }
+  } else if (hit.type === 'police') {
+    const cop = hit.cop;
+    cop.car.health -= 30;
+    fx.sparks(end, back, 10, 0.8);
+    addWanted(0.35);
+    if (cop.car.health <= 0) {
+      fx.explosion(cop.car.pos.clone().setY(0.4));
+      audio.impact(1);
+      hud.toast('POLICE VEHICLE DESTROYED', '', 1800);
+      scene.remove(cop.car.group);
+      police.cops = police.cops.filter(c => c !== cop);
+      addWanted(1);
+    }
+  } else if (hit.type === 'traffic') {
+    fx.sparks(end, back, 7, 0.8);
+    fx.dust(end, 2, [0.4, 0.4, 0.42], 0.8, 0.6, 1.5);
+    const c = hit.car;
+    if (c.speed > 1) c.speed = 1;
+    c.max = 1;
+  } else if (hit.type === 'building') {
+    fx.sparks(end, back, 6, 0.7);
+    fx.dust(end, 2, [0.55, 0.52, 0.48], 0.7, 0.6, 1.2);
+  } else if (hit.type === 'ground') {
+    fx.sparks(end, back, 4, 0.5);
+    fx.dust(end, 2, [0.5, 0.48, 0.45], 0.7, 0.5, 1.2);
+  }
+
+  const witnessed = peds.peds.some(p => p.state === 'walk' && Math.hypot(p.x - origin.x, p.z - origin.z) < 36);
+  if (witnessed) addWanted(0.25);
+  peds.alert(origin, 42);
+}
+
 /* ---------------- game tick ---------------- */
 function handleGlobalKeys() {
   if (input.justPressed('Escape')) {
@@ -794,7 +878,7 @@ function frame(now) {
     } else if (inVehicle) {
       updateDriving(dt);
       hud.prompt('');
-      hud.crosshair(false);
+      hud.crosshair((input.fire && state.reload <= 0) || state.lastShot > 0);
     } else {
       updateOnFoot(dt);
     }
@@ -809,6 +893,10 @@ function frame(now) {
       }
       // auto reload when empty after a moment
       if (state.ammo <= 0 && state.reload <= 0) { state.reload = 0.9; }
+      // drive-by
+      if (input.fire && state.respawn <= 0 && state.reload <= 0 && state.shootCd <= 0 && state.ammo > 0) {
+        shootFromCar();
+      }
     } else if (state.ammo <= 0 && state.reload <= 0) {
       state.reload = 1.25;
       hud.setAmmo('···');

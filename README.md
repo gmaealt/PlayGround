@@ -36,9 +36,11 @@ Open the page, press **PLAY NOW**, and the game drops you into a sunset drive do
 
 - Procedural coastal city with Art Deco towers, hotels, palms, neon signs, beach, ocean and a day/night cycle.
 - Arcade driving with boost, handbrake drifts, tire smoke, skid marks, collisions and a third-person chase camera.
-- On-foot exploration with jumping, aiming, shooting, reloading and enter/exit vehicles.
+- On-foot exploration with jumping, aiming, shooting, reloading and enter/exiting vehicles.
+- Drive-by shooting from behind the wheel with auto-aim for pursuing police and nearby targets.
+- Alternating mission types: timed Courier Run deliveries and multi-checkpoint Checkpoint Rush time trials.
 - Ambient traffic, pedestrians, police pursuit, wanted stars, health/armor, BUSTED/WASTED respawns.
-- Courier missions with a radar marker, pickup/delivery stages, timers and cash rewards.
+- Radar mission markers, pickup/delivery and checkpoint stages, timers and cash rewards.
 - Three procedural radio stations (synthwave, urbano, dark synth), engine audio, sirens, rain, thunder and SFX via WebAudio.
 - HUD with circular radar, speedometer, wanted stars, clock, district, radio info and toasts.
 - Desktop keyboard/mouse controls and mobile touch controls (virtual stick, gas/brake/fire/enter/radio, drag-to-look).
@@ -53,7 +55,7 @@ Open the page, press **PLAY NOW**, and the game drops you into a sunset drive do
 | `Space` | Jump / handbrake |
 | `F` | Enter / exit vehicle |
 | Mouse | Look / aim |
-| Left mouse button | Fire |
+| Left mouse button | Fire (on foot or drive-by from a vehicle) |
 | `R` | Next radio station |
 | `T` | Shift time of day |
 | `G` | Toggle storm weather |

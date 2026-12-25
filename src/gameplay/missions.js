@@ -94,10 +94,15 @@ export class Missions {
   }
 
   start(around) {
+    const rush = this.completed % 2 === 1;
     const p = this.pickPoint(around, 80, 190);
-    this.mission = { stage: 'pickup', x: p.x, z: p.z, timeLeft: 0, total: 0 };
     this.marker.visible = true;
     this.marker.position.set(p.x, 0.1, p.z);
+    if (rush) {
+      this.mission = { type: 'rush', stage: 'checkpoint', idx: 1, total: 4, x: p.x, z: p.z, timeLeft: 78, totalTime: 78 };
+    } else {
+      this.mission = { type: 'courier', stage: 'pickup', x: p.x, z: p.z, timeLeft: 0, total: 0 };
+    }
     return this.mission;
   }
 
@@ -128,8 +133,13 @@ export class Missions {
       this.cooldown -= dt;
       if (this.cooldown <= 0) {
         const m = this.start(pos);
-        game.hud.toast('NEW MISSION: COURIER RUN', 'Pick up the package', 3000);
-        game.hud.setObjective('Pick up the package at the marker');
+        if (m.type === 'rush') {
+          game.hud.toast('NEW MISSION: CHECKPOINT RUSH', `Blast through ${m.total} checkpoints before time runs out`, 3000);
+          game.hud.setObjective(`Checkpoint 1/${m.total} — reach the marker`);
+        } else {
+          game.hud.toast('NEW MISSION: COURIER RUN', 'Pick up the package', 3000);
+          game.hud.setObjective('Pick up the package at the marker');
+        }
         game.setMissionMarker({ x: m.x, z: m.z });
       }
       return;
@@ -137,6 +147,40 @@ export class Missions {
 
     const m = this.mission;
     const dist = Math.hypot(pos.x - m.x, pos.z - m.z);
+
+    if (m.type === 'rush') {
+      m.timeLeft -= dt;
+      const secs = Math.max(0, Math.ceil(m.timeLeft));
+      if (m.timeLeft <= 0) {
+        game.hud.toast('MISSION FAILED', 'Out of time', 2800);
+        this.mission = null;
+        this.marker.visible = false;
+        this.cooldown = 6;
+        game.hud.setObjective('');
+        game.setMissionMarker(null);
+        return;
+      }
+      if (dist < 8) {
+        if (m.idx >= m.total) {
+          const bonus = Math.round(m.timeLeft * 30);
+          this.complete(game, 1800 + bonus, 'CHECKPOINT RUSH COMPLETE');
+          game.hud.setObjective('');
+          game.setMissionMarker(null);
+          return;
+        }
+        m.idx++;
+        const dest = this.pickPoint(pos, 110, 240);
+        m.x = dest.x; m.z = dest.z;
+        m.timeLeft = Math.min(m.totalTime + 30, m.timeLeft + 20);
+        this.marker.position.set(dest.x, 0.1, dest.z);
+        game.hud.toast(`CHECKPOINT ${m.idx - 1}/${m.total}`, '+20s · next checkpoint marked', 1500);
+        game.audio.ui();
+        game.setMissionMarker({ x: dest.x, z: dest.z });
+      }
+      game.hud.setObjective(`Checkpoint ${m.idx}/${m.total} — ${secs}s`);
+      return;
+    }
+
     if (m.stage === 'pickup') {
       if (dist < 6.5) {
         const dest = this.pickPoint(pos, 240, 520);
