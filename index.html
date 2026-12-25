@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Power Swap Chess</title>
+  <style>
+    :root { --ink:#172035; --cream:#f5efe3; --gold:#d7a94f; --red:#de5a46; --green:#5e7866; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Georgia,'Times New Roman',serif; color:var(--ink); background:#cbd2c7; overflow-x:hidden; }
+    body:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.18; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"); }
+    .shell { min-height:100vh; display:grid; grid-template-columns:minmax(190px,240px) minmax(480px,720px) minmax(190px,240px); align-items:center; justify-content:center; gap:clamp(16px,3vw,44px); padding:22px clamp(12px,3vw,44px); position:relative; }
+    .side { align-self:stretch; display:flex; flex-direction:column; justify-content:center; min-width:0; }
+    .brand { position:absolute; top:20px; left:28px; font:700 13px/1.1 Arial,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#536158; }
+    .brand b { color:#8a9a8d; }
+    .player { border-top:1px solid rgba(23,32,53,.22); padding:18px 0 14px; }
+    .player:first-of-type { border-top:0; }
+    .player-head { display:flex; align-items:center; justify-contentspace-between; gap:12px; }
+    .player-name { font:700 13px Arial,sans-serif; letter-spacing:.18em; text-transform:uppercase; }
+    .turn-dot { width:9px; height:9px; border-radius:50%; background:#aeb7b1; margin-left:auto; }
+    .player.active .turn-dot { background:var(--gold); box-shadow:0 0 0 5px rgba(215,169,79,.13); }
+    .captured { height:50px; display:flex; align-items:center; flex-wrap:wrap; gap:-3px; margin-top:10px; }
+    .captured span { width:25px; height:25px; display:grid; place-items:center; font-size:23px; opacity:.88; }
+    .move-panel { margin-top:28px; }
+    .eyebrow { font:700 10px Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; color:#7b866f; }
+    .move-title { margin:7px 0 4px; font-size:22px; }
+    .move-sub { font:12px/1.5 Arial,sans-serif; color:#687168; min-height:36px; }
+    .board-wrap { width:min(68vh,62vw,720px); max-width:100%; aspect-ratio:1; position:relative; filter:drop-shadow(0 18px 24px rgba(38,49,43,.16)); }
+    .board { width:100%; height:100%; display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); border:9px solid #26362f; background:#26362f; }
+    .square { position:relative; display:grid; place-items:center; cursor:pointer; user-select:none; }
+    .square.light { background:#e9e2d2; }
+    .square.dark { background:#6f826f; }
+    .square.last.light { background:#ddd5ae; }.square.last.dark { background:#87966a; }
+    .square.selected { box-shadow:inset 0 0 0 5px #d9b45e; }
+    .square.valid:after { content:""; width:18%; height:18%; border-radius:50%; background:rgba(215,169,79,.82); position:absolute; z-index:3; }
+    .square.capture:after { content:""; width:78%; height:78%; border-radius:50%; border:4px solid rgba(215,169,79,.9); position:absolute; z-index:3; }
+    .piece { width:82%; height:82%; display:grid; place-items:center; position:relative; z-index:2; font-family:'Times New Roman',serif; font-size:clamp(34px,6.1vh,68px); line-height:1; text-shadow:0 2px 0 rgba(255,255,255,.35), 0 4px 5px rgba(26,34,31,.22); transition:transform .12s ease; }
+    .piece.white { color:#f9f5e9; -webkit-text-stroke:1px #6d786f; }.piece.black { color:#26352f; -webkit-text-stroke:1px #1c2823; }
+    .square:hover .piece { transform:translateY(-2px); }
+    .coordinates { position:absolute; font:700 9px Arial,sans-serif; color:rgba(38,54,47,.7); left:5px; bottom:3px; }
+    .dark .coordinates { color:rgba(245,239,227,.72); }
+    .right { align-items:flex-end; text-align:right; }
+    .rule-card { width:100%; border:1px solid rgba(23,32,53,.16); background:rgba(245,239,227,.46); padding:16px 16px 14px; text-align:left; }
+    .rule-card h3 { margin:0 0 8px; font-size:17px; }.rule-card p { margin:0; font:12px/1.55 Arial,sans-serif; color:#657067; }
+    .swap-list { margin:12px 0 0; display:grid; gap:7px; }.swap-row { display:flex; align-items:center; justify-content:space-between; font:11px Arial,sans-serif; color:#59655d; }.swap-row b { font-family:'Times New Roman',serif; font-size:20px; color:var(--ink); }.swap-row em { color:#b18a3b; font-style:normal; }
+    button { border:0; border-radius:0; font-family:Arial,sans-serif; cursor:pointer; }
+    .reset { margin-top:12px; width:100%; height:42px; background:#26362f; color:#f6f0df; font-size:11px; letter-spacing:.15em; text-transform:uppercase; }
+    .overlay { display:none; position:fixed; inset:0; z-index:20; background:rgba(25,36,31,.62); backdrop-filter:blur(5px); place-items:center; }
+    .overlay.show { display:grid; }.dialog { width:min(380px,calc(100vw - 32px)); background:#f5efe3; padding:32px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.25); }.dialog h2 { margin:0 0 8px; font-size:32px; }.dialog p { margin:0 0 22px; font:13px Arial,sans-serif; color:#657067; }.dialog button { background:#26362f; color:white; height:44px; padding:0 22px; text-transformuppercase; letter-spacing:.12em; }
+    @media (max-width:900px) { .shell { grid-template-columns:1fr minmax(280px,620px) 1fr; gap:10px; padding:14px 8px; }.brand{display:none}.side.left{padding-left:4px}.side.right{padding-right:4px}.board-wrap{width:min(70vh,68vw)}.rule-card{display:none}.move-panel{margin-top:12px}.piece{font-size:clamp(28px,7vw,58px)} }
+    @media (max-width:620px) { body{background:#d5dbd2}.shell{display:flex;flex-direction:column;padding:10px 8px 12px}.board-wrap{order:1;width:min(96vw,58vh);}.side.left{order:2;width:100%;padding:0 6px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.side.right{order:3;width:100%;padding:0 6px}.player{padding:8px 0}.captured{height:26px;margin-top:4px}.captured span{width:18px;height:18px;font-size:18px}.move-panel{display:none}.reset{height:38px}.side.right{display:block}.right .reset{margin-top:4px}.player-name{font-size:10px}.piece{font-size:clamp(28px,11vw,54px)} }
+  </style>
+</head>
+<body>
+  <div class="brand">VARIANT <b>№ 04</b></div>
+  <main class="shell">
+    <aside class="side left">
+      <section class="player active" id="whitePlayer"><div class="player-head"><span class="player-name">White</span><i class="turn-dot"></i></div><div class="captured" id="whiteCaptured"></div></section>
+      <section class="player" id="blackPlayer"><div class="player-head"><span class="player-name">Black</span><i class="turn-dot"></i></div><div class="captured" id="blackCaptured"></div></section>
+      <section class="move-panel"><div class="eyebrow">Current move</div><h2 class="move-title" id="moveTitle">White to play</h2><div class="move-sub" id="moveSub">Select a piece to reveal its possible moves.</div></section>
+    </aside>
+    <section class="board-wrap"><div class="board" id="board"></div></section>
+    <aside class="side right">
+      <div class="rule-card"><h3>Power swap</h3><p>When a piece captures, it exchanges movement with the captured piece. The captured square belongs to the surviving piece.</p><div class="swap-list"><div class="swap-row"><b id="r1a">♙</b><em>swaps with</em><b id="r1b">♘</b></div><div class="swap-row"><b id="r2a">♝</b><em>swaps with</em><b id="r2b">♜</b></div></div></div>
+      <button class="reset" id="resetBtn">Reset board</button>
+    </aside>
+  </main>
+  <div class="overlay" id="overlay"><div class="dialog"><h2 id="endTitle">Checkmate</h2><p id="endText">White wins the match.</p><button id="againBtn">Play again</button></div></div>
+<script>
+const boardEl=document.getElementById('board');
+const glyph={w:{p:'♙',r:'♖',n:'♘',b:'♗',q:'♕',k:'♔'},b:{p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚'}};
+let board,turn,selected,lastMove,captured={w:[],b:[]},gameOver=false;
+function makeBoard(){ board=Array.from({length:8},()=>Array(8).fill(null)); const back=['r','n','b','q','k','b','n','r']; for(let c=0;c<8;c++){board[0][c]={color:'b',base:back[c],power:back[c]};board[1][c]={color:'b',base:'p',power:'p'};board[6][c]={color:'w',base:'p',power:'p'};board[7][c]={color:'w',base:back[c],power:back[c]};}}
+function reset(){makeBoard();turn='w';selected=null;lastMove=null;captured={w:[],b:[]};gameOver=false;document.getElementById('overlay').classList.remove('show');render();}
+function render(){boardEl.innerHTML='';for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=document.createElement('div');sq.className='square '+((r+c)%2?'dark':'light');sq.dataset.r=r;sq.dataset.c=c;if(selected&&selected.r===r&&selected.c===c)sq.classList.add('selected');if(lastMove&&(lastMove[0]===r&&lastMove[1]===c||lastMove[2]===r&&lastMove[3]===c))sq.classList.add('last');if(selected){let moves=getMoves(board,r,c) ;}sq.addEventListener('click',()=>clickSquare(r,c));if(selected){const m=getMoves(selected.r,selected.c).find(x=>x.r===r&&x.c===c);if(m)sq.classList.add(m.capture?'capture':'valid');}const p=board[r][c];if(p){const e=document.createElement('span');e.className='piece '+(p.color==='w'?'white':'black');e.textContent=glyph[p.color][p.power];sq.appendChild(e);}if(c===0){const co=document.createElement('span');co.className='coordinates';co.textContent=8-r;sq.appendChild(co);}if(r===7){const co=document.createElement('span');co.className='coordinates';co.style.left='auto';co.style.right='5px';co.textContent=String.fromCharCode(97+c);sq.appendChild(co);}boardEl.appendChild(sq);}document.getElementById('whitePlayer').classList.toggle('active',turn==='w');document.getElementById('blackPlayer').classList.toggle('active',turn==='b');document.getElementById('moveTitle').textContent=(turn==='w'?'White':'Black')+' to play';document.getElementById('moveSub').textContent=selected?'Choose a highlighted square.':'Select a piece to reveal its possible moves.';document.getElementById('whiteCaptured').innerHTML=captured.w.map(p=>' <span>'+glyph.b[p]+'</span>').join('');document.getElementById('blackCaptured').innerHTML=captured.b.map(p=>' <span>'+glyph.w[p]+'</span>').join('');}
+function getMoves(r,c){const p=board[r][c];if(!p)return[];const power=p.power,res=[];const push=(rr,cc)=>{if(rr<0||rr>7||cc<0||cc>7)return false;const q=board[rr][cc];if(!q){res.push({r:rr,c:cc,capture:false});return true;}if(q.color!==p.color){res.push({r:rr,c:cc,capture:true});}return false};if(power==='p'){const dir=p.color==='w'?-1:1;let rr=r+dir;if(rr>=0&&rr<8&&!board[rr][c]){res.push({r:rr,c:c,capture:false});const start=p.color==='w'?6:1;if(r===start&&!board[r+2*dir][c])res.push({r:r+2*dir,c:c,capture:false});}for(const dc of [-1,1]){const cc=c+dc,rr=r+dir;if(rr>=0&&rr<8&&cc>=0&&cc<8&&board[rr][cc]&&board[rr][cc].color!==p.color)res.push({r:rr,c:cc,capture:true});}}
+ if(power==='n'){for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){let rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&(!board[rr][cc]||board[rr][cc].color!==p.color))push(rr,cc);}}
+ if(power==='b'||power==='r'||power==='q'){const dirs=[];if(power==='b'||power==='q')dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);if(power==='r'||power==='q')dirs.push([-1,0],[1,0],[0,-1],[0,1]);for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){if(!push(rr,cc))break;rr+=dr;cc+=dc;}}}
+ if(power==='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc){let rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&(!board[rr][cc]||board[rr][cc].color!==p.color))push(rr,cc);}}
+ return res;
+}
+function clickSquare(r,c){if(gameOver)return;const p=board[r][c];if(selected){const move=getMoves(selected.r,selected.c).find(x=>x.r===r&&x.c===c);if(move){makeMove(selected.r,selected.c,r,c,move.capture);return;}if(p&&p.color===turn){selected={r,c};render();return;}selected=null;render();return;}if(p&&p.color===turn){selected={r,c};render();}}
+function makeMove(sr,sc,tr,tc,capture){const attacker=board[sr][sc],target=board[tr][tc];if(capture){captured[attacker.color].push(target.power);const capturedPower=target.power;attacker.power=capturedPower;target.power=attacker.power;}board[tr][tc]=attacker;board[sr][sc]=null;if(attacker.power==='p'){if(attacker.color==='w'&&tr===0||attacker.color==='b'&&tr===7)attacker.power='q';}lastMove=[sr,sc,tr,tc];selected=null;turn=turn==='w'?'b':'w';render();checkGameOver();}
+function findKing(color){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]&&board[r][c].color===color&&board[r][c].power==='k')return {r,c};}
+function checkGameOver(){const king=findKing(turn);if(!king){endGame(turn==='w'?'Black':'White');return;}let hasMove=false;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]&&board[r][c].color===turn&&getMoves(r,c).length)hasMove=true;if(!hasMove)endGame(turn==='w'?'Black':'White');}
+function endGame(winner){gameOver=true;document.getElementById('endTitle').textContent='Checkmate';document.getElementById('endText').textContent=winner+' wins the match.';document.getElementById('overlay').classList.add('show');}
+document.getElementById('resetBtn').onclick=reset;document.getElementById('againBtn').onclick=reset;reset();
+</script>
+</body>
+</html>
